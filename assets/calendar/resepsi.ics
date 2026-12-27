@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Aurelia & Bima//Undangan Pernikahan//ID
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:resepsi-aurelia-bima-20260919@undangan
+DTSTAMP:20261227T131700Z
+DTSTART:20260919T113000Z
+DTEND:20260919T140000Z
+SUMMARY:Resepsi & Jamuan Malam — Aurelia Putri & Bima Pratama
+LOCATION:Taman Bale Kambang & Ballroom\, Royal Ambarrukmo Yogyakarta
+DESCRIPTION:Resepsi dan jamuan malam pernikahan Aurelia Putri & Bima Pratama\, diiringi musik akustik.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Resepsi Aurelia & Bima
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

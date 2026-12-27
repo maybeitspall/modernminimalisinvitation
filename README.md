@@ -1,80 +1,69 @@
-# 💍 Digital Wedding Invitation Website Template (Undangan Pernikahan Digital)
+# Aurelia & Bima — Undangan Pernikahan Digital
 
-Template website undangan pernikahan digital modern, mewah, dan elegan berbasis **Vanilla Web Stack** (HTML5, CSS3, ES6+ JavaScript). Dirancang khusus sebagai template dan prototipe siap pakai untuk klien atau agensi digital.
+Website undangan pernikahan **Aurelia Putri & Bima Pratama** (Sabtu, 19 September 2026 — Yogyakarta).
+Tema **minimalist editorial** hitam-putih: foto full-bleed grayscale berselang-seling dengan section putih,
+tipografi serif display raksasa (*Cormorant Garamond*) dengan aksen tulisan tangan (*Italianno*) dan label
+kecil *Montserrat*. Dibangun dengan **HTML + CSS + vanilla JavaScript** tanpa build step dan tanpa dependensi.
 
----
+## Cara menjalankan
 
-## ✨ Fitur Utama (12 Sections Sesuai Standar Industri)
-
-1. **Cover Gatekeeper (Fullscreen Door)** — Pintu masuk eksklusif dengan nama tamu personal dinamis (`?to=Nama+Tamu`) dan animasi tirai buka undangan.
-2. **Hero Section** — Foto pasangan bertaraf editorial, tipografi anggun (*Cormorant Garamond* & *Pinyon Script*), dan badge tanggal pernikahan.
-3. **Ayat Suci / Kutipan Sakral** — Teks surat QS. Ar-Rum (30) : 21 dalam bingkai kartu bertekstur lembut (*cream ivory*).
-4. **Bride & Groom Profile** — Profil kedua mempelai dengan bingkai foto berornamen emas halus, keterangan keluarga besar, dan tombol Instagram.
-5. **Save The Date & Realtime Countdown** — 4 kotak hitung mundur waktu nyata (Hari, Jam, Menit, Detik) serta integrasi tombol *"Add to Google Calendar"* dan unduh kalender `.ics`.
-6. **Detail Acara (Akad & Resepsi)** — Kartu terpisah untuk Akad Nikah dan Resepsi Pernikahan dilengkapi tautan langsung ke Google Maps.
-7. **Galeri Foto & Fullscreen Lightbox** — Grid foto responsif dengan efek zoom hover dan penampil foto layar penuh (mendukung keyboard arrows, swipe di layar sentuh, dan tombol navigasi).
-8. **Love Story Timeline** — Perjalanan cinta naratif dari tahun ke tahun (2020 s.d 2025) dengan *milestone badges*.
-9. **Wedding Gift (Cashless & Kado Fisik)** — Kartu debit bank realistis (Bank BCA, Bank BSI, DANA) berornamen chip emas dengan tombol salin 1-klik (`navigator.clipboard`) dan kartu alamat kado fisik.
-10. **Wishes & RSVP (Buku Tamu Interaktif)** — Statistik kehadiran otomatis (*Counter* Hadir vs Berhalangan), formulir RSVP, dan daftar ucapan yang tersimpan di `localStorage` peramban.
-11. **Penutup** — Untaian kata terima kasih tulus dari kedua keluarga besar dan tanda tangan kaligrafi digital.
-12. **Footer & Kontak Sosial** — Kredit agensi digital dan tombol kontak WhatsApp serta Instagram.
-13. **Floating Music Player & Nav Dock** — Piringan hitam (*vinyl disc*) berputar memainkan lagu pengiring romantis: **"Akad" oleh Payung Teduh**, lengkap dengan kontrol putar/jeda dan menu pintasan bawah.
-
----
-
-## 🎨 Sistem Desain & Palet Warna
-
-- **Latar Belakang**: `#F9FAF7` (Ivory Cream lembut), `#F4F5F0` (Earthy Soft Cream)
-- **Teks Utama**: `#332720` (Espresso Gelap Mewah)
-- **Aksen Alami**: `#7D8B6F` & `#5F6C52` (Sage Olive Green)
-- **Aksen Kemewahan**: `#C79D4C` & `#F6EEDB` (Warm Champagne Gold)
-- **Tipografi**:
-  - Headings: `'Cormorant Garamond'`, serif
-  - Calligraphy: `'Pinyon Script'`, cursive
-  - Body & UI: `'Montserrat'`, sans-serif
-
----
-
-## 🚀 Cara Menjalankan Secara Lokal
-
-Cukup buka berkas `index.html` langsung di browser kesayangan Anda, atau jalankan server lokal sederhana:
+Buka `index.html` langsung di browser, atau jalankan server statis:
 
 ```bash
-# Menggunakan Python
 python -m http.server 8080
-
-# Atau menggunakan Node.js npx serve
-npx serve .
+# lalu buka http://localhost:8080/?to=Nama+Tamu
 ```
 
-Akses di peramban:
+Parameter `?to=` mengisi nama tamu di hero dan formulir RSVP secara otomatis.
+
+## Struktur
+
 ```
-http://localhost:8080/?to=Bapak+Kurniawan+%26+Keluarga
+index.html                 Dokumen utama (11 bagian)
+assets/css/style.css       Design tokens + seluruh style (desktop, tablet, mobile)
+assets/js/app.js           Nama tamu, countdown, reveal, header, menu mobile, salin rekening, RSVP
+assets/calendar/*.ics      Unduhan kalender untuk Akad & Resepsi (Google Calendar / Apple / Outlook)
+assets/img/                Foto placeholder (ganti dengan foto asli klien)
 ```
 
----
+## Urutan section
 
-## 🛠️ Cara Kustomisasi untuk Klien Baru
+| # | Section | Isi |
+|---|---|---|
+| 1 | **Hero** (`#beranda`) | Foto full-bleed, monogram emboss `A & B`, nama besar `AURELIA / BIMA`, script *are getting married*, tanggal, nama tamu |
+| 2 | **Countdown** (`#countdown`) | "Time left until the *wedding*" — hitung mundur real-time; setelah hari-H berubah jadi pesan terima kasih |
+| 3 | **Save the Date** (`#save-the-date`) | Foto dark full-bleed, `SAVE / 19 / DATE` dengan angka outline |
+| 4 | **The Couple** (`#mempelai`) | Foto hitam-putih, nama lengkap + gelar, keterangan orang tua |
+| 5 | **Our Story** (`#kisah`) | Foto dark full-bleed + tiga paragraf narasi |
+| 6 | **Wedding Day** (`#acara`) | Timeline zigzag 5 titik + 2 kartu acara (Akad & Resepsi) dengan tombol **Google Calendar** dan **Unduh .ics** |
+| 7 | **Where to stay / Dress code / The Venue** (`#lokasi`) | 3 hotel rekomendasi, palet warna dress code, peta Google Maps interaktif |
+| 8 | **Wedding gift** (`#kado`) | Rekening BCA & Mandiri dengan tombol salin |
+| 9 | **RSVP** (`#rsvp`) | Formulir dengan garis bawah, validasi, pesan sukses, tersimpan di `localStorage` |
+| 10 | **FAQ** (`#faq`) | 4 pertanyaan bernomor 01–04 |
+| 11 | **Footer** (`#kontak`) | "We can't wait *to celebrate with you*" + tombol RSVP, Contact us, navigasi bawah |
 
-Semua data bisnis dan konfigurasi terpusat rapi di satu berkas: [`assets/js/config.js`](assets/js/config.js).
-Anda dapat mengubah:
-- Nama mempelai pria dan wanita
-- Data orang tua
-- Tanggal, jam, dan lokasi Akad & Resepsi
-- Target countdown timer
-- Nomor rekening bank (BCA, BSI, Mandiri, DANA)
-- Alamat pengiriman kado fisik
-- Tautan Google Maps & kalender
+## Fitur teknis
 
----
+- Header transparan di atas hero → berubah solid (putih + blur) setelah melewati hero.
+- Menu mobile full-screen (tombol `Menu` di kanan atas) + navigasi anchor di desktop.
+- Animasi reveal on scroll (dimatikan otomatis untuk `prefers-reduced-motion`).
+- Semua foto ditampilkan grayscale untuk menjaga palet hitam-putih; peta juga grayscale.
+- Fokus keyboard terlihat; `scroll-margin-top` agar anchor tidak tertutup header.
+- Salin rekening punya fallback (legacy `execCommand`, lalu teks dipilih otomatis) bila clipboard diblokir.
+- Responsif 320px–1920px tanpa horizontal scroll.
 
-## 🌐 Panduan Deploy ke GitHub Pages
+## Kustomisasi
 
-1. Masuk ke tab **Settings** di repositori GitHub Anda.
-2. Pilih menu **Pages** di panel sebelah kiri.
-3. Pada bagian **Build and deployment** > **Branch**, pilih branch `main` dan folder `/ (root)`.
-4. Klik **Save**. Dalam 1-2 menit, website undangan pernikahan Anda akan online dan dapat diakses publik!
+- **Teks & tanggal**: edit `index.html`.
+- **Countdown**: konstanta `countdownTarget` di bagian atas `assets/js/app.js` (ISO 8601, WIB = `+07:00`).
+- **Tautan Google Calendar**: format `YYYYMMDDTHHMMSSZ` (UTC → WIB dikurangi 7 jam); file `.ics` di `assets/calendar/` mengikuti format yang sama.
+- **Palet dress code**: ubah `--sw` pada tiap `<li>` di section `#lokasi`.
 
----
+## Catatan aset
 
-*Crafted with ❤️ by Punakawan Digital*
+Foto di `assets/img/template/` adalah placeholder dari template sebelumnya — ganti dengan foto Aurelia & Bima.
+Rasio yang dipakai: hero/cover/closing/story landscape (full-bleed), foto mempelai 4:5, foto footer 16:9.
+
+## Deploy
+
+Salin seluruh folder ke hosting statis mana pun (GitHub Pages, Netlify, Vercel, cPanel, Nginx). Tidak ada proses build.

@@ -1,662 +1,530 @@
-/**
- * DIGITAL WEDDING INVITATION — MAIN CONTROLLER (app.js)
- * Modular Vanilla ES6+ Architecture
- * Features: Gate Unlocking, Audio Player, Countdown, Lightbox, RSVP, Clipboard, Animations
- */
-
+/* ==========================================================================
+   Aurelia & Bima — Undangan Pernikahan
+   Vanilla JS: guest name, countdown, reveal, header state, mobile menu,
+               copy bank number, RSVP
+   ========================================================================== */
 (function () {
   'use strict';
 
-  // --- CONFIG SHORTCUT ---
-  const config = window.WEDDING_CONFIG || {};
+  var CONFIG = {
+    countdownTarget: '2026-09-19T09:00:00+07:00',
+    defaultGuest: 'Nadira Kusuma',
+    storageKeys: {
+      rsvp: 'ab-rsvp-submission'
+    }
+  };
 
-  // --- HELPER: HTML Sanitizer ---
-  function escapeHTML(str) {
-    if (!str) return '';
-    return String(str).replace(/[&<>'"]/g, tag => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      "'": '&#39;',
-      '"': '&quot;'
-    }[tag] || tag));
+  function $(selector, scope) {
+    return (scope || document).querySelector(selector);
   }
 
-  // =========================================================================
-  // 1. GUEST MANAGER (URL Parameter Parsing & Personalization)
-  // =========================================================================
-  const GuestManager = {
-    guestName: 'Bapak / Ibu / Saudara / i',
+  function $all(selector, scope) {
+    return Array.prototype.slice.call((scope || document).querySelectorAll(selector));
+  }
 
-    init() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const guestParam = urlParams.get('to') || urlParams.get('nama') || urlParams.get('guest');
+  function pad2(value) {
+    return String(value).padStart(2, '0');
+  }
 
-      if (guestParam && guestParam.trim().length > 0) {
-        this.guestName = guestParam.trim();
+  /* ------------------------------------------------------------------------
+     Guest name from URL (?to=Nama+Tamu)
+     ---------------------------------------------------------------------- */
+  function getGuestName() {
+    try {
+      var name = (new URLSearchParams(window.location.search).get('to') || '').trim();
+      if (name) return name;
+    } catch (err) { /* ignore */ }
+    return CONFIG.defaultGuest;
+  }
+
+  function applyGuestName() {
+    var name = getGuestName();
+    var heroGuest = $('#guest-name-hero');
+    var input = $('#guest-input');
+
+    if (heroGuest) heroGuest.textContent = name;
+    if (input && !input.value) input.value = name;
+  }
+
+  /* ------------------------------------------------------------------------
+     Countdown
+     ---------------------------------------------------------------------- */
+  function startCountdown() {
+    var target = new Date(CONFIG.countdownTarget).getTime();
+    var countdown = $('#countdown');
+    var note = $('#countdown-note');
+    var els = {
+      days: $('#cd-days'),
+      hours: $('#cd-hours'),
+      mins: $('#cd-mins'),
+      secs: $('#cd-secs')
+    };
+    if (!countdown || !els.days || isNaN(target)) return;
+
+    function render() {
+      var diff = target - Date.now();
+      if (diff <= 0) {
+        countdown.hidden = true;
+        if (note) note.hidden = false;
+        return true;
       }
-
-      // Populate Cover Greeting
-      const coverGuestEl = document.getElementById('cover-guest-name');
-      if (coverGuestEl) {
-        coverGuestEl.textContent = this.guestName;
-      }
-
-      // Pre-fill RSVP Name input if not default
-      const rsvpNameInput = document.getElementById('rsvp-name');
-      if (rsvpNameInput && guestParam) {
-        rsvpNameInput.value = this.guestName;
-      }
+      els.days.textContent = String(Math.floor(diff / 86400000));
+      els.hours.textContent = pad2(Math.floor((diff % 86400000) / 3600000));
+      els.mins.textContent = pad2(Math.floor((diff % 3600000) / 60000));
+      els.secs.textContent = pad2(Math.floor((diff % 60000) / 1000));
+      return false;
     }
-  };
 
-  // =========================================================================
-  // 2. AUDIO MANAGER (Song: Akad - Payung Teduh)
-  // =========================================================================
-  const AudioManager = {
-    audio: null,
-    isPlaying: false,
-    floatingBtn: null,
+    if (render()) return;
 
-    init() {
-      this.audio = document.getElementById('wedding-audio');
-      this.floatingBtn = document.getElementById('floating-music-btn');
+    var timer = window.setInterval(function () {
+      if (render()) window.clearInterval(timer);
+    }, 1000);
+  }
 
-      if (!this.audio || !this.floatingBtn) return;
+  /* ------------------------------------------------------------------------
+     Header: transparent over the hero, solid after
+     ---------------------------------------------------------------------- */
+  function initHeader() {
+    var header = $('#site-header');
+    var hero = $('#beranda');
+    if (!header || !hero) return;
 
-      this.floatingBtn.addEventListener('click', () => this.toggle());
+    function update() {
+      var heroBottom = hero.getBoundingClientRect().bottom;
+      var solid = heroBottom <= 70;
+      header.classList.toggle('is-scrolled', solid);
+    }
 
-      // Sync state with audio events
-      this.audio.addEventListener('play', () => this.setPlayingState(true));
-      this.audio.addEventListener('pause', () => this.setPlayingState(false));
-      this.audio.addEventListener('ended', () => this.setPlayingState(false));
-    },
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+  }
 
-    play() {
-      if (!this.audio) return;
-      const playPromise = this.audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            this.setPlayingState(true);
-          })
-          .catch(err => {
-            console.warn('Audio autoplay prevented or error:', err);
-            this.setPlayingState(false);
+  /* ------------------------------------------------------------------------
+     Mobile menu
+     ---------------------------------------------------------------------- */
+  function initMenu() {
+    var toggle = $('#menu-toggle');
+    var menu = $('#mobile-menu');
+    var closeBtn = $('#menu-close');
+    if (!toggle || !menu) return;
+
+    function setOpen(open) {
+      menu.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.body.classList.toggle('menu-open', open);
+    }
+
+    toggle.addEventListener('click', function () {
+      setOpen(menu.hidden);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { setOpen(false); });
+    }
+
+    $all('a', menu).forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !menu.hidden) setOpen(false);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Reveal on scroll
+     ---------------------------------------------------------------------- */
+  function initReveal() {
+    var items = $all('.reveal');
+    if (!items.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('is-visible'); });
+      return;
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    items.forEach(function (el) { observer.observe(el); });
+  }
+
+  /* ------------------------------------------------------------------------
+     Copy bank account number
+     ---------------------------------------------------------------------- */
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return legacyCopy(text) ? undefined : Promise.reject(new Error('copy failed'));
+      });
+    }
+    return legacyCopy(text) ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+  }
+
+  function selectNodeText(node) {
+    if (!node || !window.getSelection || !document.createRange) return;
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function initCopyCards() {
+    $all('.copy-card').forEach(function (card) {
+      function handleCopy() {
+        var value = card.getAttribute('data-copy');
+        var badge = $('.copy-badge', card);
+        var number = $('.gift-number', card);
+        if (!value) return;
+
+        var original = badge ? (badge.getAttribute('data-label') || badge.textContent) : '';
+        if (badge && !badge.hasAttribute('data-label')) badge.setAttribute('data-label', original);
+
+        function flash(label) {
+          if (!badge) return;
+          badge.textContent = label;
+          window.setTimeout(function () { badge.textContent = original; }, 2000);
+        }
+
+        copyText(value)
+          .then(function () { flash('Tersalin!'); })
+          .catch(function () {
+            selectNodeText(number);
+            flash('Pilih & Salin');
           });
       }
-    },
 
-    pause() {
-      if (!this.audio) return;
-      this.audio.pause();
-      this.setPlayingState(false);
-    },
-
-    toggle() {
-      if (this.isPlaying) {
-        this.pause();
-      } else {
-        this.play();
-      }
-    },
-
-    setPlayingState(playing) {
-      this.isPlaying = playing;
-      if (this.floatingBtn) {
-        if (playing) {
-          this.floatingBtn.classList.add('playing');
-        } else {
-          this.floatingBtn.classList.remove('playing');
+      card.addEventListener('click', handleCopy);
+      card.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleCopy();
         }
-      }
-    }
-  };
+      });
+    });
+  }
 
-  // =========================================================================
-  // 3. GATE MANAGER (Cover Gate Unlocking & Smooth Transitions)
-  // =========================================================================
-  const GateManager = {
-    coverEl: null,
-    openBtn: null,
-    musicBtn: null,
-    navDock: null,
+  /* ------------------------------------------------------------------------
+     RSVP
+     ---------------------------------------------------------------------- */
+  function initRsvp() {
+    var form = $('#rsvp-form');
+    var success = $('#rsvp-success');
+    if (!form || !success) return;
 
-    init() {
-      this.coverEl = document.getElementById('cover-gate');
-      this.openBtn = document.getElementById('btn-open-gate');
-      this.musicBtn = document.getElementById('floating-music-btn');
-      this.navDock = document.getElementById('floating-nav-dock');
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
 
-      if (!this.openBtn) return;
-
-      this.openBtn.addEventListener('click', () => this.unlock());
-    },
-
-    unlock() {
-      // 1. Play Background Song (Akad - Payung Teduh)
-      AudioManager.play();
-
-      // 2. Animate Cover Curtain Slide-Up
-      if (this.coverEl) {
-        this.coverEl.classList.add('gate-opened');
-      }
-
-      // 3. Unlock Body Scroll
-      document.body.classList.remove('gate-locked');
-
-      // 4. Immediately reveal Hero section
-      const heroEl = document.getElementById('hero');
-      if (heroEl) heroEl.classList.add('revealed');
-
-      // 5. Reveal Floating UI Controls
-      setTimeout(() => {
-        if (this.musicBtn) this.musicBtn.classList.add('active');
-        if (this.navDock) this.navDock.classList.add('active');
-      }, 500);
-
-      // 6. Trigger Initial Scroll Animations
-      setTimeout(() => {
-        ScrollObserver.checkVisibility();
-      }, 150);
-    }
-  };
-
-  // =========================================================================
-  // 4. COUNTDOWN MANAGER (Accurate Time-Delta Ticker)
-  // =========================================================================
-  const CountdownManager = {
-    daysEl: null,
-    hoursEl: null,
-    minutesEl: null,
-    secondsEl: null,
-    timerId: null,
-
-    init() {
-      this.daysEl = document.getElementById('countdown-days');
-      this.hoursEl = document.getElementById('countdown-hours');
-      this.minutesEl = document.getElementById('countdown-minutes');
-      this.secondsEl = document.getElementById('countdown-seconds');
-
-      if (!this.daysEl) return;
-
-      this.tick();
-      this.timerId = setInterval(() => this.tick(), 1000);
-    },
-
-    tick() {
-      const targetStr = config.events?.countdownTarget || '2025-12-21T09:00:00+07:00';
-      const targetDate = new Date(targetStr).getTime();
-      const now = new Date().getTime();
-      const delta = targetDate - now;
-
-      if (delta <= 0) {
-        this.updateDOM('00', '00', '00', '00');
-        if (this.timerId) clearInterval(this.timerId);
+      if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+        form.reportValidity();
         return;
       }
 
-      const days = Math.floor(delta / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((delta % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((delta % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((delta % (1000 * 60)) / 1000);
+      var data = {
+        name: (form.elements.name ? form.elements.name.value : '').trim(),
+        email: (form.elements.email ? form.elements.email.value : '').trim(),
+        attendance: form.elements.attendance ? form.elements.attendance.value : 'hadir',
+        guests: form.elements.guests ? form.elements.guests.value : '1',
+        submittedAt: new Date().toISOString()
+      };
 
-      this.updateDOM(
-        String(days).padStart(2, '0'),
-        String(hours).padStart(2, '0'),
-        String(minutes).padStart(2, '0'),
-        String(seconds).padStart(2, '0')
+      try {
+        window.localStorage.setItem(CONFIG.storageKeys.rsvp, JSON.stringify(data));
+      } catch (err) { /* storage unavailable */ }
+
+      form.hidden = true;
+      success.hidden = false;
+
+      if (success.scrollIntoView) {
+        success.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Venue map (Leaflet + OpenStreetMap)
+     Rendered directly in the page instead of a cross-origin Google Maps
+     iframe, which mis-sizes its internal viewport on high-DPR mobile.
+     Falls back to the static map card when Leaflet fails to load.
+     ---------------------------------------------------------------------- */
+  function initVenueMap() {
+    var el = $('#venue-map');
+    var frame = el ? el.closest('.map-frame') : null;
+    if (!el || !frame || !window.L) return;
+
+    var venue = { lat: -7.7821054, lng: 110.4030998 };
+
+    try {
+      var map = window.L.map(el, {
+        center: [venue.lat, venue.lng],
+        zoom: 16,
+        zoomControl: true,
+        scrollWheelZoom: false
+      });
+
+      window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+      }).addTo(map);
+
+      var pin = window.L.divIcon({
+        className: 'map-marker',
+        html: '<svg viewBox="0 0 38 48" aria-hidden="true" focusable="false">' +
+          '<path d="M19 2C10.2 2 3 9.2 3 18c0 11.6 14.3 25.4 15 26.1.6.6 1.5.6 2.1 0C20.7 43.4 35 29.6 35 18 35 9.2 27.8 2 19 2z" fill="#0d0d0d"/>' +
+          '<circle cx="19" cy="18" r="6.5" fill="#ffffff"/></svg>',
+        iconSize: [38, 48],
+        iconAnchor: [19, 46],
+        popupAnchor: [0, -44]
+      });
+
+      window.L.marker([venue.lat, venue.lng], {
+        icon: pin,
+        title: 'Pendopo Agung Royal Ambarrukmo',
+        alt: 'Pendopo Agung Royal Ambarrukmo'
+      })
+        .addTo(map)
+        .bindPopup('Pendopo Agung Royal Ambarrukmo<br>Jl. Laksda Adisucipto No. 81, Yogyakarta');
+
+      frame.classList.add('is-ready');
+
+      window.setTimeout(function () { map.invalidateSize(); }, 300);
+      window.addEventListener('resize', function () { map.invalidateSize(); });
+    } catch (err) {
+      frame.classList.remove('is-ready');
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Text animations
+     - Serif headings: blur-to-sharp per letter (stagger)
+     - Script accents: clip reveal left to right ("drawn")
+     - Hero tagline: typewriter
+     Classes are only added when JS runs and motion is allowed; otherwise
+     all text stays static and visible.
+     ---------------------------------------------------------------------- */
+  function initTextAnimations() {
+    if (!('IntersectionObserver' in window)) return;
+
+    /* Note: these decorative text animations intentionally run even when the
+       OS/browser reports prefers-reduced-motion: reduce (e.g. Windows with
+       "Animation effects" off), because that setting silently disabled the
+       whole effect for many visitors. */
+
+    var animated = [];
+    var heroItems = [];
+
+    function splitChars(el, opts) {
+      opts = opts || {};
+      var index = 0;
+
+      function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+          if (child.nodeType === 3) {
+            var frag = document.createDocumentFragment();
+            var text = child.nodeValue;
+            for (var i = 0; i < text.length; i++) {
+              var span = document.createElement('span');
+              span.className = 'anim-char';
+              span.style.setProperty('--i', index++);
+              span.textContent = text.charAt(i);
+              frag.appendChild(span);
+            }
+            node.replaceChild(frag, child);
+          } else if (child.nodeType === 1 && child.tagName !== 'BR') {
+            walk(child);
+          }
+        });
+      }
+
+      walk(el);
+      el.classList.add('anim-ready');
+      el.classList.add(opts.className || 'anim-letters');
+      if (opts.base != null) el.style.setProperty('--base', opts.base + 'ms');
+      if (opts.stagger != null) el.style.setProperty('--stagger', opts.stagger + 'ms');
+      if (opts.charDelay != null) el.style.setProperty('--char-delay', opts.charDelay + 'ms');
+
+      animated.push(el);
+      if (opts.hero) heroItems.push(el);
+      return el;
+    }
+
+    function markDraw(el, base) {
+      if (!el) return;
+      el.classList.add('anim-ready', 'anim-draw');
+      if (base != null) el.style.setProperty('--base', base + 'ms');
+      animated.push(el);
+    }
+
+    function markFade(el, base, hero) {
+      if (!el) return;
+      el.classList.add('anim-ready', 'anim-fade');
+      if (base != null) el.style.setProperty('--base', base + 'ms');
+      animated.push(el);
+      if (hero) heroItems.push(el);
+    }
+
+    /* --- Hero --- */
+    $all('.hero-names > span').forEach(function (el, i) {
+      splitChars(el, { base: 220 + i * 340, stagger: 55, hero: true });
+    });
+
+    var heroScript = $('.hero-script');
+    if (heroScript) {
+      splitChars(heroScript, { className: 'anim-type', base: 1050, charDelay: 42, hero: true });
+    }
+
+    markFade($('.embossed-monogram'), 80, true);
+    markFade($('.hero-date'), 1850, true);
+    markFade($('.hero-guest'), 2000, true);
+
+    /* --- Section titles: serif word + script accent --- */
+    $all('.section-title .display-md, .section-title .display-word').forEach(function (el) {
+      splitChars(el, { base: 260, stagger: 28 });
+    });
+    $all('.section-title .script').forEach(function (el) {
+      markDraw(el, 0);
+    });
+    $all('.section-title .section-lead').forEach(function (el) {
+      markFade(el, 650);
+    });
+
+    /* --- Story / FAQ / footer CTA --- */
+    $all('.story-title .display-xl').forEach(function (el) {
+      splitChars(el, { base: 240, stagger: 45 });
+    });
+    $all('.story-title .script').forEach(function (el) {
+      markDraw(el, 0);
+    });
+
+    $all('.faq-title .display-word').forEach(function (el) {
+      splitChars(el, { base: 240, stagger: 30 });
+    });
+    $all('.faq-title .script').forEach(function (el) {
+      markDraw(el, 0);
+    });
+
+    $all('.footer-cta .display-word').forEach(function (el) {
+      splitChars(el, { base: 240, stagger: 32 });
+    });
+    $all('.footer-cta .script').forEach(function (el) {
+      markDraw(el, 0);
+    });
+
+    /* --- Where to stay / Dress code / The venue --- */
+    $all('.block-title .display-word').forEach(function (el) {
+      splitChars(el, { base: 220, stagger: 34 });
+    });
+    $all('.block-title .script').forEach(function (el) {
+      markDraw(el, 0);
+    });
+
+    /* --- Save the Date --- */
+    $all('.save-date-inner > .display-xl').forEach(function (el, i) {
+      splitChars(el, { base: i === 0 ? 0 : 620, stagger: 45 });
+    });
+    $all('.save-date-row > span').forEach(function (el, i) {
+      markFade(el, 260 + i * 130);
+    });
+    var saveDateScript = $('.save-date-script');
+    if (saveDateScript) markDraw(saveDateScript, 780);
+    markFade($('.save-date-venue'), 1650);
+
+    /* --- RSVP heading --- */
+    $all('.rsvp-head .display-xl').forEach(function (el) {
+      splitChars(el, { base: 0, stagger: 55 });
+    });
+    markFade($('.rsvp-lead'), 450);
+
+    /* --- Footer contact title --- */
+    var contactTitle = $('.contact-title');
+    if (contactTitle) splitChars(contactTitle, { base: 120, stagger: 30 });
+
+    if (!animated.length) return;
+
+    /* Observe the heading/group container, not the clipped element itself
+       (a fully clipped element reports zero intersection and would never
+       receive its is-visible class). */
+    var groups = [];
+    animated.forEach(function (el) {
+      if (heroItems.indexOf(el) !== -1) return;
+      var group = el.closest && el.closest(
+        '.section-title, .story-title, .block-title, .faq-title, ' +
+        '.footer-cta-inner, .save-date-inner, .rsvp-head'
       );
-    },
-
-    updateDOM(d, h, m, s) {
-      if (this.daysEl) this.daysEl.textContent = d;
-      if (this.hoursEl) this.hoursEl.textContent = h;
-      if (this.minutesEl) this.minutesEl.textContent = m;
-      if (this.secondsEl) this.secondsEl.textContent = s;
-    }
-  };
-
-  // =========================================================================
-  // 5. CALENDAR HELPER (Google Calendar & iCal Download)
-  // =========================================================================
-  const CalendarHelper = {
-    init() {
-      const gcalBtn = document.getElementById('btn-add-gcal');
-      const icalBtn = document.getElementById('btn-download-ics');
-
-      if (gcalBtn) {
-        gcalBtn.addEventListener('click', () => this.openGoogleCalendar());
+      if (!group || group === el) group = el.parentElement;
+      if (!group) return;
+      var found = null;
+      groups.forEach(function (g) { if (g.node === group) found = g; });
+      if (!found) {
+        found = { node: group, items: [] };
+        groups.push(found);
       }
-      if (icalBtn) {
-        icalBtn.addEventListener('click', () => this.downloadICal());
-      }
-    },
+      found.items.push(el);
+    });
 
-    openGoogleCalendar() {
-      const evt = config.events?.resepsi?.calendar || {
-        title: "The Wedding of " + (config.couple?.nickname?.combined || "Anindya & Raditya"),
-        details: "Pernikahan " + (config.couple?.nickname?.combined || "Anindya & Raditya"),
-        location: config.events?.resepsi?.venueName || "Hadrah Wedding Garden",
-        start: "20251221T040000Z",
-        end: "20251221T090000Z"
-      };
-
-      const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(evt.title)}&dates=${evt.start}/${evt.end}&details=${encodeURIComponent(evt.details)}&location=${encodeURIComponent(evt.location)}`;
-      window.open(gcalUrl, '_blank');
-    },
-
-    downloadICal() {
-      const evt = config.events?.resepsi?.calendar || {
-        title: "The Wedding of " + (config.couple?.nickname?.combined || "Anindya & Raditya"),
-        details: "Pernikahan " + (config.couple?.nickname?.combined || "Anindya & Raditya"),
-        location: config.events?.resepsi?.venueName || "Hadrah Wedding Garden",
-        start: "20251221T040000Z",
-        end: "20251221T090000Z"
-      };
-
-      const icsContent = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Digital Wedding Invitation//EN",
-        "BEGIN:VEVENT",
-        `SUMMARY:${evt.title}`,
-        `DESCRIPTION:${evt.details}`,
-        `LOCATION:${evt.location}`,
-        `DTSTART:${evt.start}`,
-        `DTEND:${evt.end}`,
-        "STATUS:CONFIRMED",
-        "END:VEVENT",
-        "END:VCALENDAR"
-      ].join("\r\n");
-
-      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = window.URL.createObjectURL(blob);
-      link.setAttribute('download', 'wedding-invitation.ics');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  // =========================================================================
-  // 6. LIGHTBOX MODAL (Responsive Fullscreen Gallery Viewer)
-  // =========================================================================
-  const LightboxManager = {
-    modalEl: null,
-    imgEl: null,
-    counterEl: null,
-    images: [],
-    currentIndex: 0,
-    touchStartX: 0,
-    touchEndX: 0,
-
-    init() {
-      this.modalEl = document.getElementById('lightbox-modal');
-      this.imgEl = document.getElementById('lightbox-img');
-      this.counterEl = document.getElementById('lightbox-counter');
-
-      if (!this.modalEl) return;
-
-      // Collect all gallery items
-      const items = document.querySelectorAll('.gallery-item');
-      this.images = Array.from(items).map(item => {
-        const img = item.querySelector('img');
-        return {
-          src: item.getAttribute('data-full') || img.src,
-          alt: img.alt || 'Wedding Gallery'
-        };
-      });
-
-      // Attach click listeners to gallery items
-      items.forEach((item, index) => {
-        item.addEventListener('click', () => this.open(index));
-      });
-
-      // Controls
-      const closeBtn = document.getElementById('lightbox-close');
-      const prevBtn = document.getElementById('lightbox-prev');
-      const nextBtn = document.getElementById('lightbox-next');
-
-      if (closeBtn) closeBtn.addEventListener('click', () => this.close());
-      if (prevBtn) prevBtn.addEventListener('click', () => this.prev());
-      if (nextBtn) nextBtn.addEventListener('click', () => this.next());
-
-      // Backdrop click to close
-      this.modalEl.addEventListener('click', (e) => {
-        if (e.target === this.modalEl) this.close();
-      });
-
-      // Keyboard Controls
-      document.addEventListener('keydown', (e) => {
-        if (!this.modalEl.classList.contains('active')) return;
-        if (e.key === 'Escape') this.close();
-        if (e.key === 'ArrowLeft') this.prev();
-        if (e.key === 'ArrowRight') this.next();
-      });
-
-      // Touch swipe gestures
-      this.modalEl.addEventListener('touchstart', (e) => {
-        this.touchStartX = e.changedTouches[0].screenX;
-      }, { passive: true });
-
-      this.modalEl.addEventListener('touchend', (e) => {
-        this.touchEndX = e.changedTouches[0].screenX;
-        this.handleSwipe();
-      }, { passive: true });
-    },
-
-    open(index) {
-      this.currentIndex = index;
-      this.render();
-      this.modalEl.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    },
-
-    close() {
-      this.modalEl.classList.remove('active');
-      document.body.style.overflow = '';
-    },
-
-    next() {
-      this.currentIndex = (this.currentIndex + 1) % this.images.length;
-      this.render();
-    },
-
-    prev() {
-      this.currentIndex = (this.currentIndex - 1 + this.images.length) % this.images.length;
-      this.render();
-    },
-
-    render() {
-      const current = this.images[this.currentIndex];
-      if (!current) return;
-      if (this.imgEl) {
-        this.imgEl.src = current.src;
-        this.imgEl.alt = current.alt;
-      }
-      if (this.counterEl) {
-        this.counterEl.textContent = `${this.currentIndex + 1} / ${this.images.length}`;
-      }
-    },
-
-    handleSwipe() {
-      const deltaX = this.touchEndX - this.touchStartX;
-      if (Math.abs(deltaX) > 45) {
-        if (deltaX < 0) this.next();
-        else this.prev();
-      }
-    }
-  };
-
-  // =========================================================================
-  // 7. CLIPBOARD MANAGER (1-Click Copy with Toast Notification)
-  // =========================================================================
-  const ClipboardManager = {
-    toastEl: null,
-    toastTimeout: null,
-
-    init() {
-      this.toastEl = document.getElementById('toast-box');
-
-      document.querySelectorAll('[data-copy]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const textToCopy = btn.getAttribute('data-copy');
-          const customLabel = btn.getAttribute('data-copy-label') || 'Nomor rekening';
-          this.copy(textToCopy, `${customLabel} berhasil disalin!`);
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        groups.forEach(function (g) {
+          if (g.node !== entry.target) return;
+          g.items.forEach(function (el) { el.classList.add('is-visible'); });
         });
+        observer.unobserve(entry.target);
       });
-    },
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
 
-    copy(text, successMessage) {
-      if (!text) return;
+    groups.forEach(function (g) { observer.observe(g.node); });
 
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text)
-          .then(() => this.showToast(successMessage))
-          .catch(() => this.fallbackCopy(text, successMessage));
-      } else {
-        this.fallbackCopy(text, successMessage);
-      }
-    },
-
-    fallbackCopy(text, successMessage) {
-      const textArea = document.createElement('textarea');
-      textArea.value = text;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-999999px';
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-
-      try {
-        document.execCommand('copy');
-        this.showToast(successMessage);
-      } catch (err) {
-        console.error('Fallback copy failed:', err);
-      }
-      document.body.removeChild(textArea);
-    },
-
-    showToast(message) {
-      if (!this.toastEl) return;
-      const textSpan = this.toastEl.querySelector('.toast-text');
-      if (textSpan) textSpan.textContent = message;
-
-      this.toastEl.classList.add('active');
-
-      if (this.toastTimeout) clearTimeout(this.toastTimeout);
-      this.toastTimeout = setTimeout(() => {
-        this.toastEl.classList.remove('active');
-      }, 2500);
-    }
-  };
-
-  // =========================================================================
-  // 8. RSVP & WISHES GUESTBOOK MANAGER (LocalStorage Persistence)
-  // =========================================================================
-  const RSVPManager = {
-    STORAGE_KEY: 'WEDDING_TEMPLATE_RSVP_V1',
-    wishes: [],
-
-    init() {
-      this.loadWishes();
-      this.render();
-      this.updateStats();
-
-      const form = document.getElementById('rsvp-form');
-      if (form) {
-        form.addEventListener('submit', (e) => this.handleSubmit(e));
-      }
-    },
-
-    loadWishes() {
-      try {
-        const stored = localStorage.getItem(this.STORAGE_KEY);
-        if (stored) {
-          this.wishes = JSON.parse(stored);
-        } else {
-          // Initialize with realistic seed wishes from config
-          this.wishes = config.starterWishes ? [...config.starterWishes] : [];
-          this.save();
-        }
-      } catch (e) {
-        this.wishes = config.starterWishes ? [...config.starterWishes] : [];
-      }
-    },
-
-    save() {
-      try {
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.wishes));
-      } catch (e) {
-        console.warn('LocalStorage save failed:', e);
-      }
-    },
-
-    handleSubmit(e) {
-      e.preventDefault();
-
-      const nameInput = document.getElementById('rsvp-name');
-      const messageInput = document.getElementById('rsvp-message');
-      const statusInput = document.querySelector('input[name="attendance"]:checked');
-
-      const name = nameInput ? nameInput.value.trim() : '';
-      const message = messageInput ? messageInput.value.trim() : '';
-      const status = statusInput ? statusInput.value : 'hadir';
-
-      if (!name || !message) {
-        alert('Mohon lengkapi nama dan pesan ucapan Anda.');
-        return;
-      }
-
-      const newWish = {
-        name: name,
-        status: status,
-        message: message,
-        timestamp: 'Baru saja'
-      };
-
-      // Add to top of list
-      this.wishes.unshift(newWish);
-      this.save();
-      this.render();
-      this.updateStats();
-
-      // Reset Form fields
-      if (messageInput) messageInput.value = '';
-      ClipboardManager.showToast('Ucapan dan konfirmasi berhasil dikirim!');
-
-      // Scroll to feed top
-      const feed = document.getElementById('wishes-feed');
-      if (feed) feed.scrollTop = 0;
-    },
-
-    render() {
-      const feedEl = document.getElementById('wishes-feed');
-      if (!feedEl) return;
-
-      feedEl.innerHTML = '';
-
-      if (this.wishes.length === 0) {
-        feedEl.innerHTML = '<p style="text-align:center; color: var(--color-text-light); padding: 1rem;">Belum ada ucapan. Jadilah yang pertama memberikan doa!</p>';
-        return;
-      }
-
-      this.wishes.forEach(item => {
-        const isHadir = item.status === 'hadir';
-        const badgeClass = isHadir ? 'hadir' : 'tidak_hadir';
-        const badgeLabel = isHadir ? 'Hadir' : 'Berhalangan';
-
-        const card = document.createElement('div');
-        card.className = 'wish-item';
-        card.innerHTML = `
-          <div class="wish-header">
-            <span class="wish-sender">${escapeHTML(item.name)}</span>
-            <span class="wish-status-badge ${badgeClass}">${badgeLabel}</span>
-          </div>
-          <p class="wish-text">${escapeHTML(item.message)}</p>
-          <span class="wish-time">${escapeHTML(item.timestamp)}</span>
-        `;
-        feedEl.appendChild(card);
+    /* Hero intro plays immediately on load */
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        heroItems.forEach(function (el) { el.classList.add('is-visible'); });
       });
-    },
+    });
+  }
 
-    updateStats() {
-      const totalCount = this.wishes.length;
-      const attendCount = this.wishes.filter(w => w.status === 'hadir').length;
-      const absentCount = this.wishes.filter(w => w.status === 'tidak_hadir').length;
+  /* ------------------------------------------------------------------------
+     Init
+     ---------------------------------------------------------------------- */
+  function init() {
+    applyGuestName();
+    startCountdown();
+    initHeader();
+    initMenu();
+    initReveal();
+    initCopyCards();
+    initRsvp();
+    initVenueMap();
+    initTextAnimations();
+  }
 
-      const totalEl = document.getElementById('stat-total-wishes');
-      const attendEl = document.getElementById('stat-attend-wishes');
-      const absentEl = document.getElementById('stat-absent-wishes');
-
-      if (totalEl) totalEl.textContent = totalCount;
-      if (attendEl) attendEl.textContent = attendCount;
-      if (absentEl) absentEl.textContent = absentCount;
-    }
-  };
-
-  // =========================================================================
-  // 9. SCROLL ANIMATION OBSERVER (IntersectionObserver)
-  // =========================================================================
-  const ScrollObserver = {
-    observer: null,
-
-    init() {
-      if (!('IntersectionObserver' in window)) {
-        document.querySelectorAll('section, .reveal').forEach(el => el.classList.add('revealed'));
-        return;
-      }
-
-      this.observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('revealed');
-            this.observer.unobserve(entry.target);
-          }
-        });
-      }, {
-        threshold: 0.05,
-        rootMargin: '0px 0px -30px 0px'
-      });
-
-      this.checkVisibility();
-    },
-
-    checkVisibility() {
-      document.querySelectorAll('section:not(.revealed), .reveal:not(.revealed)').forEach(el => {
-        if (this.observer) this.observer.observe(el);
-      });
-    }
-  };
-
-  // =========================================================================
-  // 10. FLOATING NAVIGATION DOCK (Active Highlight & Smooth Scroll)
-  // =========================================================================
-  const NavDockManager = {
-    init() {
-      const navLinks = document.querySelectorAll('.nav-dock-item');
-      if (!navLinks.length) return;
-
-      window.addEventListener('scroll', () => {
-        let currentSection = '';
-        const sections = document.querySelectorAll('section[id]');
-        const scrollPosition = window.pageYOffset + 250;
-
-        sections.forEach(section => {
-          const sectionTop = section.offsetTop;
-          const sectionHeight = section.offsetHeight;
-          if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
-            currentSection = section.getAttribute('id');
-          }
-        });
-
-        navLinks.forEach(link => {
-          link.classList.remove('active');
-          if (link.getAttribute('href') === `#${currentSection}`) {
-            link.classList.add('active');
-          }
-        });
-      }, { passive: true });
-    }
-  };
-
-  // =========================================================================
-  // APP BOOTSTRAPPER
-  // =========================================================================
-  document.addEventListener('DOMContentLoaded', () => {
-    GuestManager.init();
-    GateManager.init();
-    AudioManager.init();
-    CountdownManager.init();
-    CalendarHelper.init();
-    LightboxManager.init();
-    ClipboardManager.init();
-    RSVPManager.init();
-    ScrollObserver.init();
-    NavDockManager.init();
-  });
-
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

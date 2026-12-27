@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Aurelia & Bima//Undangan Pernikahan//ID
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:akad-nikah-aurelia-bima-20260919@undangan
+DTSTAMP:20261227T131700Z
+DTSTART:20260919T020000Z
+DTEND:20260919T040000Z
+SUMMARY:Akad Nikah — Aurelia Putri & Bima Pratama
+LOCATION:Pendopo Agung Royal Ambarrukmo\, Jl. Laksda Adisucipto No. 81\, Yogyakarta
+DESCRIPTION:Prosesi ijab kabul Aurelia Putri & Bima Pratama. Pintu pendopo dibuka pukul 08.30 WIB.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Akad Nikah Aurelia & Bima
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

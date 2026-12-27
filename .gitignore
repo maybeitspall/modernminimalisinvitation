@@ -1,15 +1,12 @@
-# Operating System Files
+# Dependencies (project is dependency-free)
+node_modules/
+
+# OS / editor noise
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Editor / IDE
-.vscode/
-.idea/
-*.sublime-project
-*.sublime-workspace
-
-# Temporary & Log files
 *.log
-*.tmp
-.cache/
+
+# Local scratch
+.tmp/
+tmp/
